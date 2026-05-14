@@ -30,7 +30,7 @@ export async function parseJson<T>(request: Request, schema: ZodSchema<T>) {
     if (error instanceof ZodError) {
       return {
         ok: false as const,
-        response: jsonError("Requete invalide.", 422, "validation_error"),
+        response: jsonError("Requête invalide.", 422, "validation_error"),
       };
     }
     return {

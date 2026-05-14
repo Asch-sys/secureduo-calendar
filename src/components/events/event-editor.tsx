@@ -4,17 +4,16 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Save, Trash2 } from "lucide-react";
 
-import { DeviceUnlock } from "@/components/device-unlock";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api/client";
+import { isDeviceKeyUnavailable } from "@/lib/auth/client-session";
 import { CryptoService, type SensitiveEventFields } from "@/lib/crypto/crypto-service";
 import { decryptCalendarLabel, unlockCalendarKey } from "@/lib/crypto/calendar-keys";
 import { enqueueOutbox } from "@/lib/storage/indexed-db";
-import type { PublicUser } from "@/lib/auth/session";
 import type { CalendarApiRecord, DecryptedEvent, EncryptedEventApiRecord } from "@/lib/types";
 import { toIsoDateInput } from "@/lib/utils";
 import { useOnlineStatus } from "@/hooks/use-online-status";
@@ -24,14 +23,13 @@ type CalendarWithLabel = CalendarApiRecord & { label: string };
 type CalendarResponse = { calendars: CalendarApiRecord[] };
 type EventsResponse = { events: EncryptedEventApiRecord[] };
 
-export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: Mode; eventId?: string }) {
+export function EventEditor({ mode, eventId }: { mode: Mode; eventId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const online = useOnlineStatus();
   const [calendars, setCalendars] = useState<CalendarWithLabel[]>([]);
   const [selectedCalendarId, setSelectedCalendarId] = useState(searchParams.get("calendarId") ?? "");
   const [loadedEvent, setLoadedEvent] = useState<DecryptedEvent | null>(null);
-  const [needsUnlock, setNeedsUnlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -49,7 +47,6 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    setNeedsUnlock(false);
 
     try {
       const calendarResponse = await apiFetch<CalendarResponse>("/api/calendars");
@@ -83,11 +80,11 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
         setLoadedEvent({ ...encrypted, ...fields });
       }
     } catch (cause) {
-      if (cause instanceof Error && cause.message.includes("deverrouille")) {
-        setNeedsUnlock(true);
-      } else {
-        setError(cause instanceof Error ? cause.message : "Chargement impossible.");
+      if (isDeviceKeyUnavailable(cause)) {
+        setError("Reconnecte-toi pour recharger les clés de cet appareil.");
+        return;
       }
+      setError(cause instanceof Error ? cause.message : "Chargement impossible.");
     } finally {
       setLoading(false);
     }
@@ -160,10 +157,12 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
 
       router.push("/calendar");
     } catch (cause) {
-      if (cause instanceof Error && cause.message.includes("deverrouille")) {
-        setNeedsUnlock(true);
-      } else if (!online) {
-        setError("Hors ligne, impossible de preparer cet evenement.");
+      if (isDeviceKeyUnavailable(cause)) {
+        setError("Reconnecte-toi pour recharger les clés de cet appareil.");
+        return;
+      }
+      if (!online) {
+        setError("Hors ligne, impossible de préparer cet événement.");
       } else {
         setError(cause instanceof Error ? cause.message : "Enregistrement impossible.");
       }
@@ -193,14 +192,13 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-8 md:pb-32">
+    <main className="mx-auto w-full max-w-3xl px-3 pb-28 pt-5 sm:px-4 lg:px-6 md:pb-32">
       <Card>
         <CardHeader>
-          <CardTitle>{mode === "new" ? "Ajouter un evenement" : "Modifier l'evenement"}</CardTitle>
-          <CardDescription>{online ? "Les details seront proteges avant l'envoi." : "Hors ligne, synchronisation plus tard."}</CardDescription>
+          <CardTitle>{mode === "new" ? "Ajouter un événement" : "Modifier l’événement"}</CardTitle>
+          <CardDescription>{online ? "Les détails seront protégés avant l’envoi." : "Hors ligne, synchronisation plus tard."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {needsUnlock && <DeviceUnlock userId={user.id} onUnlocked={load} />}
           {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           {loading ? (
             <p className="text-sm text-muted-foreground">Chargement...</p>
@@ -229,7 +227,7 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="startAt">Debut</Label>
+                  <Label htmlFor="startAt">Début</Label>
                   <Input id="startAt" name="startAt" type="datetime-local" defaultValue={loadedEvent ? toIsoDateInput(new Date(loadedEvent.startAt)) : defaultTimes.start} required />
                 </div>
                 <div className="space-y-2">
@@ -239,7 +237,7 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
               </div>
               <label className="flex items-center gap-3 text-sm text-muted-foreground">
                 <input className="h-5 w-5 accent-teal-700" type="checkbox" name="allDay" defaultChecked={loadedEvent?.allDay ?? false} />
-                Toute la journee
+                Toute la journée
               </label>
               <div className="space-y-2">
                 <Label htmlFor="location">Lieu</Label>
@@ -253,13 +251,13 @@ export function EventEditor({ user, mode, eventId }: { user: PublicUser; mode: M
                 <Label htmlFor="notes">Notes</Label>
                 <Textarea id="notes" name="notes" defaultValue={loadedEvent?.notes ?? ""} />
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Button className="flex-1" size="lg" disabled={busy || !selectedCalendar}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   Enregistrer
                 </Button>
                 {loadedEvent && (
-                  <Button type="button" variant="destructive" size="lg" onClick={deleteEvent} disabled={busy}>
+                  <Button type="button" variant="destructive" size="lg" className="sm:min-w-40" onClick={deleteEvent} disabled={busy}>
                     <Trash2 className="h-4 w-4" />
                     Supprimer
                   </Button>

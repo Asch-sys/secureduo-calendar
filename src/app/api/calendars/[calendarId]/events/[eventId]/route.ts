@@ -29,7 +29,7 @@ export async function PUT(request: Request, { params }: Params) {
   if (!parsed.ok) return parsed.response;
 
   if (parsed.data.id !== eventId) {
-    return jsonError("Identifiant evenement incoherent.", 400, "event_id_mismatch");
+    return jsonError("Identifiant d’événement incohérent.", 400, "event_id_mismatch");
   }
 
   const [existing] = await db

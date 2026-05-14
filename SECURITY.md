@@ -49,12 +49,15 @@ IndexedDB stocke :
 - les blobs d'evenements chiffres ;
 - la file d'attente hors ligne chiffree.
 
+Le serveur stocke aussi une copie de la private key utilisateur chiffree cote client. Cette copie permet de se reconnecter depuis un autre navigateur ou un autre appareil sans exposer la private key en clair au serveur. Le mot de passe utilisateur reste necessaire dans le navigateur pour la dechiffrer.
+
 Les evenements ne sont pas stockes durablement en clair par l'application. Les donnees dechiffrees vivent en memoire React pendant l'utilisation.
 
 ## Limites du MVP
 
 - Si l'appareil est compromis ou deverrouille, les donnees peuvent etre exposees.
-- Si l'utilisateur perd ses cles locales, la recuperation peut etre impossible.
+- Si l'utilisateur perd son mot de passe, la private key chiffree cote serveur ne peut pas etre dechiffree.
+- Les comptes crees avant l'ajout de la copie serveur chiffree peuvent necessiter une reconnexion depuis l'ancien navigateur pour sauvegarder cette copie.
 - Le MVP n'est pas audite cryptographiquement.
 - Ne pas utiliser pour donnees medicales, juridiques ou hautement sensibles sans audit.
 - Le rate limiting en memoire est adapte au MVP serverless, pas a une defense distribuee avancee.

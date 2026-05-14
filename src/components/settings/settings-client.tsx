@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Loader2, LogOut, Trash2 } from "lucide-react";
+import { CalendarPlus, Copy, LinkIcon, Loader2, LogOut, Trash2 } from "lucide-react";
 
-import { DeviceUnlock } from "@/components/device-unlock";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/api/client";
+import { isDeviceKeyUnavailable } from "@/lib/auth/client-session";
+import { createEncryptedCalendar } from "@/lib/calendar/create-calendar-client";
 import { CryptoService } from "@/lib/crypto/crypto-service";
 import { decryptCalendarLabel, unlockCalendarKey } from "@/lib/crypto/calendar-keys";
 import { keyring } from "@/lib/crypto/keyring";
@@ -24,29 +27,30 @@ export function SettingsClient({ user }: { user: PublicUser }) {
   const [selectedCalendarId, setSelectedCalendarId] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [copied, setCopied] = useState(false);
-  const [needsUnlock, setNeedsUnlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const selectedCalendar = calendars.find((calendar) => calendar.id === selectedCalendarId) ?? calendars[0];
 
-  async function load() {
+  const load = useCallback(async () => {
     setError("");
-    setNeedsUnlock(false);
     try {
       const response = await apiFetch<CalendarResponse>("/api/calendars");
       const labeled = await Promise.all(response.calendars.map(async (calendar) => ({ ...calendar, label: await decryptCalendarLabel(calendar) })));
       setCalendars(labeled);
       setSelectedCalendarId((current) => current || labeled[0]?.id || "");
     } catch (cause) {
-      if (cause instanceof Error && cause.message.includes("deverrouille")) setNeedsUnlock(true);
-      else setError(cause instanceof Error ? cause.message : "Chargement impossible.");
+      if (isDeviceKeyUnavailable(cause)) {
+        setError("Reconnecte-toi pour recharger les clés de cet appareil.");
+        return;
+      }
+      setError(cause instanceof Error ? cause.message : "Chargement impossible.");
     }
-  }
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   async function createInvite() {
     if (!selectedCalendar) return;
@@ -67,11 +71,39 @@ export function SettingsClient({ user }: { user: PublicUser }) {
 
       setInviteLink(`${window.location.origin}/invite/${token}#secret=${secret}`);
     } catch (cause) {
-      if (cause instanceof Error && cause.message.includes("deverrouille")) setNeedsUnlock(true);
-      else setError(cause instanceof Error ? cause.message : "Invitation impossible.");
+      if (isDeviceKeyUnavailable(cause)) {
+        setError("Reconnecte-toi pour recharger les clés de cet appareil.");
+        return;
+      }
+      setError(cause instanceof Error ? cause.message : "Invitation impossible.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function createCalendar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setError("");
+
+    try {
+      if (!user.publicKey) throw new Error("Clé publique absente pour ce compte.");
+      const name = String(new FormData(form).get("name") ?? "").trim() || "Nouveau calendrier";
+      await createEncryptedCalendar(name, user.publicKey as JsonWebKey);
+      form.reset();
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Création impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function importInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("invite") ?? "").trim();
+    if (value) window.location.href = value;
   }
 
   async function copyInvite() {
@@ -88,43 +120,78 @@ export function SettingsClient({ user }: { user: PublicUser }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-8 md:pb-32">
+    <main className="mx-auto w-full max-w-screen-xl px-3 pb-28 pt-5 sm:px-4 lg:px-6 md:pb-32">
       <section className="mb-6">
-        <h1 className="text-2xl font-semibold">Reglages</h1>
-        <p className="text-sm text-muted-foreground">MVP limite a 2 personnes par calendrier.</p>
+        <h1 className="text-2xl font-semibold">Réglages</h1>
+        <p className="text-sm text-muted-foreground">MVP limité à 2 personnes par calendrier.</p>
       </section>
 
-      <div className="grid gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Créer un calendrier</CardTitle>
+            <CardDescription>Ajoutez un calendrier personnel ou un calendrier à partager.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-3" onSubmit={createCalendar}>
+              <div className="space-y-2">
+                <Label htmlFor="settings-calendar-name">Nom</Label>
+                <Input id="settings-calendar-name" name="name" placeholder="Personnel, Famille, Travail..." />
+              </div>
+              <Button className="w-full" disabled={busy}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarPlus className="h-4 w-4" />}
+                Créer
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Importer un calendrier</CardTitle>
+            <CardDescription>Collez un lien d’invitation reçu.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-3" onSubmit={importInvite}>
+              <div className="space-y-2">
+                <Label htmlFor="settings-invite">Lien d’invitation</Label>
+                <Input id="settings-invite" name="invite" placeholder="https://.../invite/...#secret=..." />
+              </div>
+              <Button className="w-full" variant="outline">
+                <LinkIcon className="h-4 w-4" />
+                Ouvrir l’invitation
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Invitation</CardTitle>
-            <CardDescription>Copier le lien d&apos;invitation.</CardDescription>
+            <CardDescription>Copier le lien d’invitation d’un calendrier existant.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {calendars.length > 1 && (
-              <select
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={selectedCalendarId}
-                onChange={(event) => setSelectedCalendarId(event.target.value)}
-              >
-                {calendars.map((calendar) => (
-                  <option key={calendar.id} value={calendar.id}>
-                    {calendar.label}
-                  </option>
-                ))}
-              </select>
-            )}
-            {needsUnlock && <DeviceUnlock userId={user.id} onUnlocked={load} />}
+            <select
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+              value={selectedCalendarId}
+              onChange={(event) => setSelectedCalendarId(event.target.value)}
+            >
+              {calendars.map((calendar) => (
+                <option key={calendar.id} value={calendar.id}>
+                  {calendar.label}
+                </option>
+              ))}
+            </select>
             <Button className="w-full" size="lg" onClick={createInvite} disabled={busy || !selectedCalendar}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              Creer un lien
+              Créer un lien
             </Button>
             {inviteLink && (
               <div className="space-y-3 rounded-lg border border-border bg-muted p-3">
                 <p className="break-all text-sm">{inviteLink}</p>
                 <Button className="w-full" variant="outline" onClick={copyInvite}>
                   <Copy className="h-4 w-4" />
-                  {copied ? "Lien copie" : "Copier le lien"}
+                  {copied ? "Lien copié" : "Copier le lien"}
                 </Button>
               </div>
             )}
@@ -135,12 +202,12 @@ export function SettingsClient({ user }: { user: PublicUser }) {
         <Card>
           <CardHeader>
             <CardTitle>Session</CardTitle>
-            <CardDescription>Effacer les cles locales sur cet appareil.</CardDescription>
+            <CardDescription>Effacer les clés locales sur cet appareil.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             <Button variant="outline" onClick={logoutAndClear} disabled={busy}>
               <LogOut className="h-4 w-4" />
-              Se deconnecter
+              Se déconnecter
             </Button>
             <Button variant="destructive" onClick={logoutAndClear} disabled={busy}>
               <Trash2 className="h-4 w-4" />

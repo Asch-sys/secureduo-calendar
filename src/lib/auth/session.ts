@@ -7,12 +7,17 @@ import { setCsrfCookie, CSRF_COOKIE } from "@/lib/api/csrf";
 import { hashSessionToken, randomToken } from "@/lib/security/tokens";
 
 export const SESSION_COOKIE = "secureduo_session";
+export const SESSION_TTL_MS = 60 * 60 * 1000;
 
 export type PublicUser = {
   id: string;
   email: string;
   publicKey: unknown;
   createdAt: string;
+};
+
+export type AuthUser = PublicUser & {
+  encryptedPrivateKey: unknown;
 };
 
 export function toPublicUser(user: typeof users.$inferSelect): PublicUser {
@@ -24,9 +29,16 @@ export function toPublicUser(user: typeof users.$inferSelect): PublicUser {
   };
 }
 
-export async function createSession(userId: string, remember = true) {
+export function toAuthUser(user: typeof users.$inferSelect): AuthUser {
+  return {
+    ...toPublicUser(user),
+    encryptedPrivateKey: user.encryptedPrivateKey ?? null,
+  };
+}
+
+export async function createSession(userId: string) {
   const token = randomToken(32);
-  const expiresAt = new Date(Date.now() + (remember ? 30 : 7) * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   const sessionHash = hashSessionToken(token);
 
   await db.insert(sessions).values({

@@ -45,7 +45,7 @@ export async function POST(request: Request, { params }: Params) {
     .where(eq(calendarMembers.calendarId, calendarId));
 
   if (memberCount >= 2) {
-    return jsonError("MVP limite a 2 personnes par calendrier.", 409, "member_limit");
+    return jsonError("MVP limité à 2 personnes par calendrier.", 409, "member_limit");
   }
 
   await db

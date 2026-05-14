@@ -8,7 +8,7 @@ export async function unlockCalendarKey(calendar: Pick<CalendarApiRecord, "id" |
 
   const privateKey = keyring.getPrivateKey();
   if (!privateKey || !calendar.wrappedCalendarKey) {
-    throw new Error("Appareil non deverrouille.");
+    throw new Error("Appareil non déverrouillé.");
   }
 
   const calendarKey = await CryptoService.unwrapCalendarKeyWithPrivateKey(privateKey, calendar.wrappedCalendarKey);
@@ -18,7 +18,7 @@ export async function unlockCalendarKey(calendar: Pick<CalendarApiRecord, "id" |
 
 export async function decryptCalendarLabel(calendar: CalendarApiRecord) {
   try {
-    if (!calendar.nameCiphertext || !calendar.nameIv) return "Agenda partage";
+    if (!calendar.nameCiphertext || !calendar.nameIv) return "Agenda partagé";
     const key = await unlockCalendarKey(calendar);
     return CryptoService.decryptCalendarName(
       {
@@ -30,6 +30,6 @@ export async function decryptCalendarLabel(calendar: CalendarApiRecord) {
       { calendarId: calendar.id, keyVersion: calendar.keyVersion }
     );
   } catch {
-    return "Agenda protege";
+    return "Agenda protégé";
   }
 }

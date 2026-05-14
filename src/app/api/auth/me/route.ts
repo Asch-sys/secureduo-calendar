@@ -10,6 +10,7 @@ export async function GET() {
 
   return jsonOk({
     user: current ? toPublicUser(current.user) : null,
+    expiresAt: current ? current.expiresAt.toISOString() : null,
     csrfToken,
   });
 }

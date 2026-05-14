@@ -10,7 +10,7 @@ export function InstallButton() {
   if (!canInstall) return null;
 
   return (
-    <Button variant="outline" size="sm" onClick={install}>
+    <Button variant="outline" size="sm" className="min-w-32" onClick={install}>
       <Download className="h-4 w-4" />
       Installer
     </Button>

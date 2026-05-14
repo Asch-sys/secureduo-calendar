@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: Params) {
     .where(eq(calendarMembers.calendarId, invite.calendarId));
 
   if (memberCount >= 2) {
-    return jsonError("MVP limite a 2 personnes par calendrier.", 409, "member_limit");
+    return jsonError("MVP limité à 2 personnes par calendrier.", 409, "member_limit");
   }
 
   const existingMember = await db
@@ -51,7 +51,7 @@ export async function POST(request: Request, { params }: Params) {
     .limit(1);
 
   if (existingMember.length > 0) {
-    return jsonError("Vous etes deja membre de ce calendrier.", 409, "already_member");
+    return jsonError("Vous êtes déjà membre de ce calendrier.", 409, "already_member");
   }
 
   await db.insert(calendarMembers).values({

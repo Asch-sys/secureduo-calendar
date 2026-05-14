@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { jsonError, jsonOk, parseJson } from "@/lib/api/responses";
 import { verifyPassword } from "@/lib/auth/password";
-import { createSession, toPublicUser } from "@/lib/auth/session";
+import { createSession, toAuthUser } from "@/lib/auth/session";
 import { assertServerEnv } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { loginSchema } from "@/lib/validators/auth";
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return jsonError("Email ou mot de passe incorrect.", 401, "invalid_credentials");
   }
 
-  const session = await createSession(user.id, parsed.data.remember);
+  const session = await createSession(user.id);
 
-  return jsonOk({ user: toPublicUser(user), csrfToken: session.csrfToken });
+  return jsonOk({ user: toAuthUser(user), csrfToken: session.csrfToken });
 }

@@ -9,23 +9,23 @@ export default async function SecurityPage() {
   if (!current) redirect("/login");
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-8 md:pb-32">
+    <main className="mx-auto w-full max-w-3xl px-3 pb-28 pt-5 sm:px-4 md:pb-32">
       <section className="mb-6">
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <ShieldCheck className="h-6 w-6" />
         </div>
-        <h1 className="text-2xl font-semibold">Securite</h1>
-        <p className="text-sm text-muted-foreground">Votre agenda est protege sur cet appareil.</p>
+        <h1 className="text-2xl font-semibold">Sécurité</h1>
+        <p className="text-sm text-muted-foreground">Votre agenda est protégé sur cet appareil.</p>
       </section>
 
       <div className="grid gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Ce qui est protege</CardTitle>
+            <CardTitle>Ce qui est protégé</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>Les titres, descriptions, lieux et notes sont chiffres avant l&apos;envoi.</p>
-            <p>Le serveur stocke des blobs chiffres et ne recoit pas ces champs en clair.</p>
+            <p>Les titres, descriptions, lieux et notes sont chiffrés avant l&apos;envoi.</p>
+            <p>Le serveur stocke des blobs chiffrés et ne reçoit pas ces champs en clair.</p>
           </CardContent>
         </Card>
         <Card>
@@ -43,7 +43,7 @@ export default async function SecurityPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             <p>Toute personne ayant le lien complet peut rejoindre avant expiration.</p>
-            <p>Les invitations sont a usage unique et peuvent etre revoquees.</p>
+            <p>Les invitations sont à usage unique et peuvent être révoquées.</p>
           </CardContent>
         </Card>
       </div>

@@ -72,20 +72,20 @@ export function InviteClient({ token }: { token: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-xl items-center px-4 py-10">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-xl items-center px-3 py-8 sm:px-4 sm:py-10">
       <Card className="w-full">
         <CardHeader>
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-md bg-accent text-accent-foreground">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <CardTitle>Invitation SecureDuo</CardTitle>
-          <CardDescription>MVP limite a 2 personnes par calendrier.</CardDescription>
+          <CardDescription>MVP limité à 2 personnes par calendrier.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {busy && <p className="text-sm text-muted-foreground">Verification...</p>}
+          {busy && <p className="text-sm text-muted-foreground">Vérification...</p>}
           {!busy && !secret && (
             <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Le lien doit contenir la partie apres #secret=.
+              Le lien doit contenir la partie après #secret=.
             </p>
           )}
           {!busy && !user && (
@@ -96,7 +96,7 @@ export function InviteClient({ token }: { token: string }) {
                   <Link href="/login">Se connecter</Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link href="/register">Creer un compte</Link>
+                  <Link href="/register">Créer un compte</Link>
                 </Button>
               </div>
             </div>

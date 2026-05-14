@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { jsonError, jsonOk, parseJson } from "@/lib/api/responses";
-import { createSession, toPublicUser } from "@/lib/auth/session";
+import { createSession, toAuthUser } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { assertServerEnv } from "@/lib/env";
 import { getClientIp, checkRateLimit } from "@/lib/security/rate-limit";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, parsed.data.email)).limit(1);
   if (existing.length > 0) {
-    return jsonError("Un compte existe deja pour cet email.", 409, "email_exists");
+    return jsonError("Un compte existe déjà pour cet email.", 409, "email_exists");
   }
 
   const [user] = await db
@@ -39,10 +39,11 @@ export async function POST(request: Request) {
       email: parsed.data.email,
       passwordHash: await hashPassword(parsed.data.password),
       publicKey: parsed.data.publicKey,
+      encryptedPrivateKey: parsed.data.encryptedPrivateKey,
     })
     .returning();
 
-  const session = await createSession(user.id, true);
+  const session = await createSession(user.id);
 
-  return jsonOk({ user: toPublicUser(user), csrfToken: session.csrfToken }, { status: 201 });
+  return jsonOk({ user: toAuthUser(user), csrfToken: session.csrfToken }, { status: 201 });
 }

@@ -6,8 +6,13 @@ import { PwaRegister } from "@/components/pwa-register";
 
 export const metadata: Metadata = {
   title: "SecureDuo Calendar",
-  description: "Agenda partage simple et protege pour deux personnes.",
+  description: "Agenda partagé simple et protégé pour deux personnes.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/icons/icon-192.svg",
+  },
   appleWebApp: {
     capable: true,
     title: "SecureDuo",
@@ -23,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" className="dark">
       <body className="font-sans">
         <PwaRegister />
         <AppShell>{children}</AppShell>

@@ -41,14 +41,14 @@ export function RegisterForm() {
 
       const response = await apiFetch<RegisterResponse>("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify({ email, password, publicKey }),
+        body: JSON.stringify({ email, password, publicKey, encryptedPrivateKey }),
       });
 
       await saveEncryptedPrivateKey(response.user.id, encryptedPrivateKey);
       keyring.setPrivateKey(pair.privateKey);
       router.push("/onboarding");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible de creer le compte.");
+      setError(cause instanceof Error ? cause.message : "Impossible de créer le compte.");
     } finally {
       setBusy(false);
     }
@@ -67,7 +67,7 @@ export function RegisterForm() {
       {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <Button className="w-full" size="lg" disabled={busy}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        Creer le compte
+        Créer le compte
       </Button>
     </form>
   );

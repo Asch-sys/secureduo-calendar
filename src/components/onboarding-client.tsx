@@ -9,17 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/api/client";
+import { createEncryptedCalendar } from "@/lib/calendar/create-calendar-client";
 import { CryptoService } from "@/lib/crypto/crypto-service";
 import { keyring } from "@/lib/crypto/keyring";
 import type { PublicUser } from "@/lib/auth/session";
-
-type CalendarCreateResponse = {
-  calendar: {
-    id: string;
-    wrappedCalendarKey: string;
-    keyVersion: number;
-  };
-};
 
 type InviteResponse = {
   invite: {
@@ -42,32 +35,15 @@ export function OnboardingClient({ user }: { user: PublicUser }) {
     setBusy(true);
     setError("");
 
-    const name = String(new FormData(event.currentTarget).get("name") ?? "Agenda partage");
-    const id = crypto.randomUUID();
+    const name = String(new FormData(event.currentTarget).get("name") ?? "Agenda partagé");
 
     try {
-      if (!user.publicKey) throw new Error("Cle publique absente pour ce compte.");
+      if (!user.publicKey) throw new Error("Clé publique absente pour ce compte.");
 
-      const calendarKey = await CryptoService.generateCalendarKey();
-      const encryptedName = await CryptoService.encryptCalendarName(name, calendarKey, { calendarId: id, keyVersion: 1 });
-      const wrappedCalendarKey = await CryptoService.wrapCalendarKeyForPublicKey(user.publicKey as JsonWebKey, calendarKey);
-
-      const response = await apiFetch<CalendarCreateResponse>("/api/calendars", {
-        method: "POST",
-        body: JSON.stringify({
-          id,
-          nameCiphertext: encryptedName.ciphertext,
-          nameIv: encryptedName.iv,
-          algorithmVersion: encryptedName.algorithmVersion,
-          keyVersion: encryptedName.keyVersion,
-          wrappedCalendarKey,
-        }),
-      });
-
-      keyring.setCalendarKey(response.calendar.id, calendarKey);
-      setCalendarId(response.calendar.id);
+      const response = await createEncryptedCalendar(name, user.publicKey as JsonWebKey);
+      setCalendarId(response.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Creation impossible.");
+      setError(cause instanceof Error ? cause.message : "Création impossible.");
     } finally {
       setBusy(false);
     }
@@ -109,15 +85,15 @@ export function OnboardingClient({ user }: { user: PublicUser }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-8 md:pb-32">
+    <main className="mx-auto w-full max-w-2xl px-3 pb-28 pt-5 sm:px-4 md:pb-32">
       {!calendarId ? (
         <Card>
           <CardHeader>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
               <CalendarPlus className="h-6 w-6" />
             </div>
-            <CardTitle>Creer mon calendrier partage</CardTitle>
-            <CardDescription>MVP limite a 2 personnes par calendrier.</CardDescription>
+            <CardTitle>Créer mon calendrier partagé</CardTitle>
+            <CardDescription>MVP limité à 2 personnes par calendrier.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={createCalendar}>
@@ -128,7 +104,7 @@ export function OnboardingClient({ user }: { user: PublicUser }) {
               {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               <Button className="w-full" size="lg" disabled={busy}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Creer
+                Créer
               </Button>
             </form>
           </CardContent>
@@ -140,19 +116,19 @@ export function OnboardingClient({ user }: { user: PublicUser }) {
               <Send className="h-6 w-6" />
             </div>
             <CardTitle>Inviter une personne</CardTitle>
-            <CardDescription>Copiez le lien et envoyez-le vous-meme.</CardDescription>
+            <CardDescription>Copiez le lien et envoyez-le vous-même.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button className="w-full" size="lg" onClick={createInvite} disabled={inviteBusy}>
               {inviteBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-              Creer un lien d&apos;invitation
+              Créer un lien d’invitation
             </Button>
             {inviteLink && (
               <div className="space-y-3 rounded-lg border border-border bg-muted p-3">
                 <p className="break-all text-sm">{inviteLink}</p>
                 <Button className="w-full" variant="outline" onClick={copyInvite}>
                   <Copy className="h-4 w-4" />
-                  {copied ? "Lien copie" : "Copier le lien d'invitation"}
+                  {copied ? "Lien copié" : "Copier le lien d’invitation"}
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   Toute personne ayant ce lien complet peut rejoindre avant expiration.

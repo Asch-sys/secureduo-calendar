@@ -1,7 +1,7 @@
 import type { EncryptedPrivateKeyRecord } from "@/lib/crypto/crypto-service";
 
 const DB_NAME = "secureduo-calendar";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export type CachedEncryptedEvent = {
   cacheKey: string;
@@ -16,6 +16,17 @@ export type OutboxItem = {
   url: string;
   body?: unknown;
   createdAt: string;
+};
+
+export type LocalTaskRecord = {
+  id: string;
+  kind: "task" | "shopping" | "note";
+  title: string;
+  details?: string;
+  dueDate?: string;
+  done: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 function requestToPromise<T>(request: IDBRequest<T>) {
@@ -54,6 +65,10 @@ export async function openSecureDuoDb() {
     }
     if (!db.objectStoreNames.contains("syncState")) {
       db.createObjectStore("syncState", { keyPath: "calendarId" });
+    }
+    if (!db.objectStoreNames.contains("tasks")) {
+      const store = db.createObjectStore("tasks", { keyPath: "id" });
+      store.createIndex("updatedAt", "updatedAt", { unique: false });
     }
   };
 
@@ -164,4 +179,28 @@ export async function loadLastSync(calendarId: string) {
   );
   db.close();
   return record?.lastSyncAt ?? null;
+}
+
+export async function listLocalTasks() {
+  const db = await openSecureDuoDb();
+  const tx = db.transaction("tasks", "readonly");
+  const rows = await requestToPromise<LocalTaskRecord[]>(tx.objectStore("tasks").getAll());
+  db.close();
+  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function saveLocalTask(task: LocalTaskRecord) {
+  const db = await openSecureDuoDb();
+  const tx = db.transaction("tasks", "readwrite");
+  tx.objectStore("tasks").put(task);
+  await txDone(tx);
+  db.close();
+}
+
+export async function deleteLocalTask(id: string) {
+  const db = await openSecureDuoDb();
+  const tx = db.transaction("tasks", "readwrite");
+  tx.objectStore("tasks").delete(id);
+  await txDone(tx);
+  db.close();
 }

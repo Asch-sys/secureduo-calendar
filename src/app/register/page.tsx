@@ -5,16 +5,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export default function RegisterPage() {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-md items-center px-4 py-10">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-md items-center px-3 py-8 sm:px-4 sm:py-10">
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Creer un compte</CardTitle>
-          <CardDescription>Un compte, puis un agenda partage en deux etapes.</CardDescription>
+          <CardTitle>Créer un compte</CardTitle>
+          <CardDescription>Un compte, puis un agenda partagé en deux étapes.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <RegisterForm />
           <p className="text-center text-sm text-muted-foreground">
-            Deja inscrit ?{" "}
+            Déjà inscrit ?{" "}
             <Link className="font-semibold text-primary" href="/login">
               Se connecter
             </Link>
